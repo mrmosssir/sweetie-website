@@ -13,7 +13,7 @@
       </template>
       <template #function="{ item }">
         <div class="flex gap-1">
-          <button class="border border-[#477182]/80 rounded-sm w-8 h-8 cursor-pointer" @click="handleOpenModal(item as Category)">
+          <button class="border border-[#477182]/80 rounded-sm w-8 h-8 cursor-pointer" @click="handleOpenModal(item as AdminCategory)">
             <fa-icon class="text-[#477182]/80 text-sm" icon="pen-to-square"></fa-icon>
           </button>
           <button class="border border-red-400 rounded-sm w-8 h-8 cursor-pointer" @click="handleDeleteCategory(item.id)">
@@ -31,7 +31,7 @@ import { ref, watch } from "vue";
 import { getAdminCategoryApi, createAdminCategoryApi, updateAdminCategoryApi, deleteAdminCategoryApi } from "@/request/category";
 
 import type { ApiResponse, Pagination } from "@/types/api";
-import type { Category } from "@/types/category";
+import type { AdminCategory } from "@/types/category";
 
 import { useModal } from "@/composables/useModal";
 import { useAdminStore } from "@/stores/admin";
@@ -56,7 +56,7 @@ const categoryFields: FormField[] = [
   { key: "isEnabled", type: "boolean", label: "是否啟用" },
 ];
 
-const category = ref<Category[]>([]);
+const category = ref<AdminCategory[]>([]);
 const pagination = ref<Pagination>({} as Pagination);
 
 const handleGetCategory = async (page = 1) => {
@@ -70,7 +70,7 @@ const handleDeleteCategory = async (id: string) => {
   await handleGetCategory(pagination.value.currentPage);
 };
 
-const handleOpenModal = async (category?: Category) => {
+const handleOpenModal = async (category?: AdminCategory) => {
   setModal({
     component: CreateModal,
     props: {
@@ -80,7 +80,7 @@ const handleOpenModal = async (category?: Category) => {
       page: "category",
     },
     listeners: {
-      submit: async (form: Category) => {
+      submit: async (form: AdminCategory) => {
         if (category) {
           await updateAdminCategoryApi(form.id, form);
         } else {
