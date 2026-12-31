@@ -1,5 +1,5 @@
 import request from "@/request/core";
-import type { ApiResponse } from "@/types/api";
+import type { ApiResponse, Pagination } from "@/types/api";
 import type { ApiProduct, ApiProductSimple, Product, ProductSimple } from "@/types/product";
 
 // Admin 取得商品列表
@@ -50,10 +50,19 @@ const mapProduct = (item: ApiProduct): Product => ({
   stock: Number(item.stock ?? 0),
 });
 
-// Client 取得商品列表
-export const getProductsApi = async (page: number): Promise<ProductSimple[]> => {
-  const response = await request.get<ApiProductSimple[]>("/products", { params: { page } });
-  return (response.data || []).map(mapProductSimple);
+// Client 取得商品列表（支援分頁與搜尋）
+export const getProductsApi = async (
+  page = 1,
+  search = "",
+  pageSize = 12,
+): Promise<{ data: ProductSimple[]; pagination?: Pagination }> => {
+  const response = await request.get<ApiProductSimple[]>("/products", {
+    params: { page, pageSize, ...(search ? { search } : {}) },
+  });
+  return {
+    data: (response.data || []).map(mapProductSimple),
+    pagination: response.pagination,
+  };
 };
 
 // Client 取得新商列表
