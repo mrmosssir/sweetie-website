@@ -1,4 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router";
+import { signOut } from "firebase/auth";
+import { auth } from "@/firebase";
 
 const routes = [
   {
@@ -10,6 +12,7 @@ const routes = [
     component: () => import("@/layouts/admin.vue"),
     meta: {
       title: "後台管理",
+      requiresAdmin: true,
     },
     children: [
       {
@@ -117,6 +120,28 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
+});
+
+router.beforeEach(async (to) => {
+  if (!to.matched.some((record) => record.meta.requiresAdmin)) {
+    return true;
+  }
+
+  const user = auth.currentUser;
+  if (!user) {
+    return { path: "/login" };
+  }
+
+  try {
+    const tokenResult = await user.getIdTokenResult();
+    if (!tokenResult.claims.admin) {
+      await signOut(auth);
+      return { path: "/login", query: { error: "forbidden" } };
+    }
+    return true;
+  } catch {
+    return { path: "/login" };
+  }
 });
 
 export default router;

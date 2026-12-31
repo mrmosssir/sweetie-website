@@ -9,6 +9,21 @@ export type ApiOrder = {
   is_enabled: boolean;
   paid_at: string;
   picked_at: string;
+  created_at?: string;
+  disabled_at?: string;
+  products: OrderProduct[];
+};
+
+export type ApiClientOrder = {
+  id: string;
+  note?: string;
+  total_price: number;
+  is_paid: boolean;
+  is_picked: boolean;
+  is_enabled: boolean;
+  paid_at?: string;
+  picked_at?: string;
+  created_at: string;
   products: OrderProduct[];
 };
 
@@ -17,7 +32,7 @@ export type Order = {
   name: string;
   mail: string;
   note: string;
-  totalPrice: number;
+  totalPrice: number | string;
   isPaid: boolean;
   isPicked: boolean;
   isEnabled: boolean;
@@ -27,6 +42,7 @@ export type Order = {
 };
 
 export type OrderProduct = {
+  product_id?: string;
   name: string;
   count: number;
   price: number;
@@ -35,9 +51,15 @@ export type OrderProduct = {
 export type CreateOrderRequest = {
   name: string;
   mail: string;
+  note?: string;
   products: {
-    name: string;
+    product_id: string;
     count: number;
-    price: number;
   }[];
 };
+
+export type UpdateOrderPayload = Partial<{
+  is_enabled: boolean;
+  is_paid: boolean;
+  is_picked: boolean;
+}>;

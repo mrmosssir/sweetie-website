@@ -77,7 +77,6 @@ const tableData = computed(() =>
     ...coupon,
     startTime: formatDate(Number(coupon.startTime)),
     endTime: formatDate(Number(coupon.endTime)),
-    isEnabled: coupon.isEnabled ? "啟用" : "未啟用",
   })),
 );
 
@@ -133,9 +132,9 @@ const handleOpenModal = async (coupon?: Coupon) => {
           is_enabled: form.isEnabled,
         };
         if (coupon) {
-          await updateAdminCouponApi(form.id, JSON.parse(JSON.stringify(params)) as FormData);
+          await updateAdminCouponApi(form.id, params);
         } else {
-          await createAdminCouponApi(JSON.parse(JSON.stringify(params)) as FormData);
+          await createAdminCouponApi(params);
         }
         await handleGetCoupons(pagination.value.currentPage);
         closeModal();

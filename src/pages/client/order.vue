@@ -4,15 +4,22 @@
       <h2 class="text-3xl font-bold text-gray-900">確認訂單</h2>
       <strong class="block text-sm text-gray-500 mt-2">檢查您訂購的商品並填寫個人基本資料以獲得更好的購物體驗</strong>
       <p class="py-2 text-gray-900 border-b border-gray-200 mt-4">個人資料</p>
-      <form class="mt-4 flex flex-col gap-y-2" @submit="handleSubmit">
-        <base-input label="姓名" v-model="form.name" required></base-input>
-        <base-input label="電子郵件" v-model="form.mail" required></base-input>
-        <button type="submit" class="bg-[#477182] text-white py-2 mt-2 cursor-pointer">提交訂單</button>
+      <form class="mt-4 flex flex-col gap-y-2" @submit.prevent="handleSubmit">
+        <base-input label="姓名" v-model="form.name" placeholder="請輸入姓名" required></base-input>
+        <base-input label="電子郵件" type="email" v-model="form.mail" placeholder="請輸入電子郵件（查詢訂單用）" required></base-input>
+        <p v-if="errorMessage" class="text-sm text-red-500 mt-1">{{ errorMessage }}</p>
+        <button
+          type="submit"
+          :disabled="isSubmitting"
+          class="bg-[#477182] text-white py-2 mt-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {{ isSubmitting ? "訂單提交中..." : "提交訂單" }}
+        </button>
       </form>
     </div>
     <div class="flex flex-col gap-y-4 ml-auto w-full p-6 border border-gray-200 h-fit md:w-96">
-      <div v-for="(item, index) in products" class="flex items-stretch gap-x-2 border-b border-gray-200 pb-4" :key="item.id">
-        <img :src="item.image" :alt="item.name" class="w-24 h-26 object-cover" />
+      <div v-for="item in products" class="flex items-stretch gap-x-2 border-b border-gray-200 pb-4" :key="item.id">
+        <lazy-image :path="item.image" :width="160" :height="160" :alt="item.name" class="w-24 h-24 shrink-0 object-cover" />
         <div class="flex flex-col justify-between">
           <span class="text-gray-900">{{ item.name }}</span>
           <div class="flex flex-col gap-y-1">
@@ -47,6 +54,7 @@ import { type Product } from "@/types/product";
 import { createOrderApi } from "@/request/order";
 import { useCartStore } from "@/stores/cart";
 import BaseInput from "@/components/client/input.vue";
+import LazyImage from "@/components/lazyImage.vue";
 
 type ProductExtend = Product & {
   quantity: number;
@@ -59,6 +67,8 @@ type Cart = {
   quantity: number;
 };
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const router = useRouter();
 const cartStore = useCartStore();
 
@@ -68,43 +78,61 @@ const form = ref({
 });
 
 const products = ref<ProductExtend[]>([]);
+const isSubmitting = ref(false);
+const errorMessage = ref("");
 
 const handleGetTotalPrice = () => {
   return products.value.reduce((acc, item) => acc + item.total, 0);
 };
 
-const handleSubmit = async (event: Event) => {
-  event.preventDefault();
-  if (!form.value.name || !form.value.mail) {
-    alert("請填寫完整的個人資料");
+const handleSubmit = async () => {
+  errorMessage.value = "";
+  const name = form.value.name.trim();
+  const mail = form.value.mail.trim();
+
+  if (!name || !mail) {
+    errorMessage.value = "請填寫完整的姓名與電子郵件";
+    return;
+  }
+  if (!EMAIL_PATTERN.test(mail)) {
+    errorMessage.value = "請輸入正確格式的電子郵件";
     return;
   }
 
-  const response = await createOrderApi({
-    name: form.value.name,
-    mail: form.value.mail,
-    products: products.value.map((item) => ({
-      name: item.name,
-      count: item.quantity,
-      price: item.price,
-    })),
-  });
+  isSubmitting.value = true;
+  try {
+    const response = await createOrderApi({
+      name,
+      mail,
+      products: products.value.map((item) => ({
+        product_id: item.id,
+        count: item.quantity,
+      })),
+    });
 
-  if (response.code !== 0) {
-    alert("訂單建立失敗，請稍後再試");
-    return;
+    if (response.code !== 0) {
+      errorMessage.value = response.message || "訂單建立失敗，請稍後再試";
+      return;
+    }
+
+    localStorage.removeItem("cart-selected");
+
+    const cart: Cart[] = JSON.parse(localStorage.getItem("cart") || "[]");
+    const reserveCart = cart.filter((item: Cart) => !products.value.find((product) => product.id === item.productId));
+    localStorage.setItem("cart", JSON.stringify(reserveCart));
+    cartStore.initCart();
+
+    const orderId = response.data?.id;
+    alert(
+      `感謝您的訂購，${name}！\n您的訂單編號為：${orderId}\n日後可使用「訂單編號」與「電子郵件」查詢訂單狀態。`,
+    );
+
+    router.push({ path: "/" });
+  } catch (error: any) {
+    errorMessage.value = error?.response?.data?.message || "訂單建立失敗，請稍後再試";
+  } finally {
+    isSubmitting.value = false;
   }
-
-  localStorage.removeItem("cart-selected");
-
-  const cart: Cart[] = JSON.parse(localStorage.getItem("cart") || "[]");
-  const reserveCart = cart.filter((item: Cart) => !products.value.find((product) => product.id === item.productId));
-  localStorage.setItem("cart", JSON.stringify(reserveCart));
-  cartStore.initCart();
-
-  alert(`感謝您的訂購，${form.value.name}！我們已收到您的訂單確認信。`);
-
-  router.push({ path: "/" });
 };
 
 onBeforeMount(() => {

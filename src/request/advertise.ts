@@ -12,6 +12,7 @@ export const getAdminAdvertiseApi = async (page: number, search: string): Promis
     id: item.id,
     name: item.name,
     image: item.image,
+    link: item.link,
     isEnabled: item.is_enabled,
   }));
   return { ...response, data };

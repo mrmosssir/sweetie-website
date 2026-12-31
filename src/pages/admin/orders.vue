@@ -6,7 +6,9 @@
     <Table :columns="columns" :data="orders">
       <template #products="{ item }">
         <div class="flex flex-col gap-1">
-          <span v-for="product in item.products" :key="product.id"> {{ product.name }} x {{ product.count }} - 總金額 ${{ product.price }} </span>
+          <span v-for="(product, index) in item.products" :key="product.product_id || `${product.name}-${index}`">
+            {{ product.name }} x {{ product.count }} - 單價 ${{ product.price }} (小計 ${{ product.price * product.count }})
+          </span>
         </div>
       </template>
       <template #status="{ item }">
@@ -52,7 +54,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { getAdminOrdersApi, updateAdminOrderApi } from "@/request/order";
 
 import type { ApiResponse, Pagination } from "@/types/api";
-import type { Order, ApiOrder } from "@/types/order";
+import type { Order, ApiOrder, UpdateOrderPayload } from "@/types/order";
 
 import { useAdminStore } from "@/stores/admin";
 import { getDateTimeString } from "@/utils/day";
@@ -93,9 +95,10 @@ const handleGetOrders = async (page = 1) => {
   pagination.value = response.pagination as Pagination;
 };
 
-const handleUpdateOrder = (id: string, column: string, value: boolean) => {
-  const param = { [column]: value };
-  updateAdminOrderApi(id, param as any);
+const handleUpdateOrder = async (id: string, column: keyof UpdateOrderPayload, value: boolean) => {
+  const param: UpdateOrderPayload = { [column]: value };
+  await updateAdminOrderApi(id, param);
+  await handleGetOrders(pagination.value.currentPage || 1);
 };
 
 const statusItem = ({ title, status }: { title: string; status: boolean }) => {

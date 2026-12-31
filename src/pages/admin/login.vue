@@ -1,6 +1,6 @@
 <template>
   <div class="height-100vh d-flex justify-content-center align-items-center text-center">
-    <div class="error-alert" v-if="returnError">
+    <div class="error-alert text-red-600 mb-4" v-if="returnError">
       {{ returnErrorMessage }}
     </div>
     <form class="login-width" @submit.prevent="login()">
@@ -27,7 +27,7 @@
       />
       <button class="btn btn-lg btn-brown btn-block mt-5" type="submit">登入</button>
       <hr class="my-4" />
-      <button class="btn btn-lg btn-danger btn-block" @click.prevent="loginWithGoogle">
+      <button class="btn btn-lg btn-danger btn-block" type="button" @click.prevent="loginWithGoogle">
         使用 Google 登入
       </button>
       <p class="mt-5 mb-3 text-muted">&copy; 2017-2019</p>
@@ -37,10 +37,11 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { useRouter } from "vue-router";
-import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { useRoute, useRouter } from "vue-router";
+import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth } from "@/firebase";
 
+const route = useRoute();
 const router = useRouter();
 
 const user = ref({
@@ -48,13 +49,26 @@ const user = ref({
   password: "",
 });
 
-const returnError = ref(false);
-const returnErrorMessage = ref("");
+const returnError = ref(route.query.error === "forbidden");
+const returnErrorMessage = ref(route.query.error === "forbidden" ? "此帳號沒有管理員權限" : "");
+
+const verifyAdminAndRedirect = async (firebaseUser: User) => {
+  const tokenResult = await firebaseUser.getIdTokenResult(true);
+  if (!tokenResult.claims.admin) {
+    await signOut(auth);
+    returnError.value = true;
+    returnErrorMessage.value = "此帳號沒有管理員權限";
+    return;
+  }
+  returnError.value = false;
+  returnErrorMessage.value = "";
+  router.push("/admin");
+};
 
 const login = async () => {
   try {
-    await signInWithEmailAndPassword(auth, user.value.username, user.value.password);
-    router.push("/admin");
+    const credential = await signInWithEmailAndPassword(auth, user.value.username, user.value.password);
+    await verifyAdminAndRedirect(credential.user);
   } catch (error: any) {
     returnError.value = true;
     returnErrorMessage.value = error.message;
@@ -64,8 +78,8 @@ const login = async () => {
 const loginWithGoogle = async () => {
   const provider = new GoogleAuthProvider();
   try {
-    await signInWithPopup(auth, provider);
-    router.push("/admin");
+    const credential = await signInWithPopup(auth, provider);
+    await verifyAdminAndRedirect(credential.user);
   } catch (error: any) {
     returnError.value = true;
     returnErrorMessage.value = error.message;

@@ -141,9 +141,9 @@ const handleOpenModal = async (product?: AdminProduct) => {
           stock: form.stock || 0,
         };
         if (product) {
-          await updateAdminProductApi(form.id, JSON.parse(JSON.stringify(params)) as FormData);
+          await updateAdminProductApi(form.id, params);
         } else {
-          await createAdminProductApi(JSON.parse(JSON.stringify(params)) as FormData);
+          await createAdminProductApi(params);
         }
         await handleGetProducts(pagination.value.currentPage);
         closeModal();

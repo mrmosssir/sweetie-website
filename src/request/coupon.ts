@@ -1,5 +1,6 @@
 import request from "@/request/core";
 import type { ApiResponse } from "@/types/api";
+import type { ApiCoupon } from "@/types/coupon";
 
 // Admin 取得優惠券列表
 export const getAdminCouponsApi = async (page: number, search: string): Promise<ApiResponse> => {
@@ -7,12 +8,12 @@ export const getAdminCouponsApi = async (page: number, search: string): Promise<
 };
 
 // Admin 新增優惠券
-export const createAdminCouponApi = async (coupon: FormData): Promise<ApiResponse> => {
+export const createAdminCouponApi = async (coupon: ApiCoupon): Promise<ApiResponse> => {
   return await request.post("/admin/coupon", coupon, { meta: { admin: true } });
 };
 
 // Admin 編輯優惠券
-export const updateAdminCouponApi = async (id: string, coupon: FormData): Promise<ApiResponse> => {
+export const updateAdminCouponApi = async (id: string, coupon: ApiCoupon): Promise<ApiResponse> => {
   return await request.put(`/admin/coupon/${id}`, coupon, { meta: { admin: true } });
 };
 

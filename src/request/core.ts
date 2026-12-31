@@ -1,4 +1,5 @@
 import axios, { InternalAxiosRequestConfig, type AxiosResponse } from "axios";
+import { signOut } from "firebase/auth";
 import router from "@/router";
 import { auth } from "../firebase";
 import type { ApiResponse } from "../types/api";
@@ -48,7 +49,16 @@ request.interceptors.response.use(
   (response: AxiosResponse<ApiResponse>) => {
     return response.data as unknown as AxiosResponse;
   },
-  (error) => {
+  async (error) => {
+    const status = error.response?.status;
+    if (error.config?.meta?.admin && (status === 401 || status === 403)) {
+      if (status === 403) {
+        await signOut(auth);
+        router.push({ path: "/login", query: { error: "forbidden" } });
+      } else {
+        router.push("/login");
+      }
+    }
     return Promise.reject(error);
   },
 );

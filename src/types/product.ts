@@ -41,6 +41,7 @@ export type ApiProductSimple = {
   origin_price: string | number;
   image_url: string;
   rating: string | number;
+  stock: number;
 };
 
 export type Product = {
@@ -68,4 +69,5 @@ export type ProductSimple = {
   price: number;
   image: string;
   rating: number;
+  stock: number;
 };
