@@ -20,7 +20,7 @@
     "@vee-validate/i18n": "^4.15.1",
     "@vee-validate/rules": "^4.15.1",
     "@vuepic/vue-datepicker": "^11.0.2",
-    "axios": "^1.12.2",
+    "axios": "^1.22.0",
     "embla-carousel-vue": "^8.6.0",
     "firebase": "^12.3.0",
     "pinia": "^3.0.3",
