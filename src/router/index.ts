@@ -127,6 +127,8 @@ router.beforeEach(async (to) => {
     return true;
   }
 
+  await auth.authStateReady();
+
   const user = auth.currentUser;
   if (!user) {
     return { path: "/login" };

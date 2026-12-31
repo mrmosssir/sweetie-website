@@ -1,6 +1,10 @@
 <template>
-  <transition name="fade">
-    <div v-if="modalState.component" class="modal-backdrop" @click.self="closeModal">
+  <transition name="modal-fade">
+    <div
+      v-if="modalState.component"
+      class="fixed inset-0 z-[1050] bg-[#1C2B33]/45 backdrop-blur-xs flex items-center justify-center p-4"
+      @click.self="closeModal"
+    >
       <component
         :is="modalState.component"
         v-bind="modalState.props"
@@ -12,33 +16,30 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted, onUnmounted } from "vue";
 import { useModal } from "@/composables/useModal";
 
+defineOptions({ name: "AdminModalHost" });
+
 const { modalState, closeModal } = useModal();
+
+const handleKeydown = (event: KeyboardEvent) => {
+  if (event.key === "Escape" && modalState.value.component) {
+    closeModal();
+  }
+};
+
+onMounted(() => window.addEventListener("keydown", handleKeydown));
+onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
 </script>
 
 <style scoped>
-.modal-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1050; /* High z-index to be on top of everything */
+.modal-fade-enter-active,
+.modal-fade-leave-active {
+  transition: opacity 0.2s ease;
 }
-
-/* Basic fade transition */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.3s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
+.modal-fade-enter-from,
+.modal-fade-leave-to {
   opacity: 0;
 }
 </style>

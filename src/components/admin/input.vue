@@ -1,67 +1,96 @@
 <template>
+  <!-- Boolean Switch Row -->
   <div
-    class="relative w-full flex items-center justify-between gap-3 min-h-10 bg-gray-200 pl-3 pr-2 inset-ring"
-    :class="[hasError ? 'inset-ring-red-500' : 'inset-ring-gray-200']"
+    v-if="type === 'boolean'"
+    class="flex items-center justify-between gap-4 px-4 py-3 rounded-xl bg-[#F3F7F9] border border-[#E2ECEF]"
   >
-    <label v-if="label" :for="inputId" class="text-xs text-gray-500">
+    <label v-if="label" :for="inputId" class="text-sm font-medium text-[#1C2B33] cursor-pointer">
       {{ label }}
-      <span v-if="required" class="text-red-500 ml-1">*</span>
+    </label>
+    <div class="switch-wrapper">
+      <input :id="inputId" v-model="switchValue" type="checkbox" class="switch-input" />
+      <label :for="inputId" class="switch-label"></label>
+    </div>
+  </div>
+
+  <!-- Standard / Datepicker / File Stacked Field -->
+  <div v-else class="flex flex-col gap-1.5">
+    <label v-if="label" :for="inputId" class="text-xs font-semibold text-[#5A6B75]">
+      {{ label }}
+      <span v-if="required" class="text-[#CF3E4B] ml-0.5">*</span>
     </label>
 
-    <div class="relative flex-1 text-right">
-      <!-- Switcher -->
-      <div v-if="type === 'boolean'" class="switch-wrapper">
-        <input type="checkbox" :id="inputId" class="switch-input" v-model="switchValue" />
-        <label :for="inputId" class="switch-label"></label>
-      </div>
-
-      <!-- Datepicker -->
+    <!-- Datepicker -->
+    <div
+      v-if="type === 'datetime'"
+      class="rounded-xl bg-[#F3F7F9] border px-2 py-0.5 transition-all focus-within:bg-white focus-within:border-[#2A728D] focus-within:ring-2 focus-within:ring-[#2A728D]/15"
+      :class="hasError ? 'border-[#CF3E4B]' : 'border-[#E2ECEF]'"
+    >
       <VueDatePicker
-        v-else-if="type === 'datetime'"
         :model-value="modelValue as number"
-        @update:model-value="handleDateUpdate"
         teleport-center
         :placeholder="placeholder"
         :disabled="disabled"
         class="w-full"
-      />
-
-      <!-- File Upload -->
-      <template v-else-if="type === 'file'">
-        <input ref="fileInput" type="file" @change="handleUploadChange" hidden />
-        <input type="text" class="h-full w-full outline-none cursor-pointer" :value="modelValue" readonly @click="handleUploadClick" />
-      </template>
-
-      <!-- Input Field -->
-      <input
-        v-else
-        :id="inputId"
-        :type="currentType"
-        :value="modelValue"
-        :placeholder="placeholder"
-        :disabled="disabled"
-        :required="required"
-        :readonly="readonly"
-        :min="min"
-        :max="max"
-        :step="step"
-        class="w-full p-2 rounded-lg text-xs outline-none text-right"
-        @input="handleInput"
-        @focus="handleFocus"
-        @blur="handleBlur"
-        @keydown="handleKeydown"
+        @update:model-value="handleDateUpdate"
       />
     </div>
 
-    <!-- Error Message -->
-    <div v-if="hasError" class="mt-2 text-xs text-red-600">
+    <!-- File Upload -->
+    <div v-else-if="type === 'file'">
+      <input ref="fileInput" type="file" accept="image/*" hidden @change="handleUploadChange" />
+      <button
+        type="button"
+        :disabled="isUploading"
+        class="w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#F3F7F9] hover:bg-[#EBF2F5] border border-dashed transition-colors cursor-pointer text-left disabled:opacity-60"
+        :class="hasError ? 'border-[#CF3E4B]' : 'border-[#C4D6DD]'"
+        @click="handleUploadClick"
+      >
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-8 h-8 rounded-lg bg-white text-[#2A728D] flex items-center justify-center shrink-0 shadow-2xs">
+            <fa-icon :icon="isUploading ? 'spinner' : 'cloud-arrow-up'" :class="{ 'animate-spin': isUploading }" class="text-sm" />
+          </span>
+          <span class="text-xs truncate" :class="modelValue ? 'text-[#1C2B33] font-medium' : 'text-[#8FA0AA]'">
+            {{ isUploading ? "圖片上傳中..." : modelValue || placeholder || "點擊選擇圖片上傳" }}
+          </span>
+        </div>
+        <span class="text-xs font-semibold text-[#2A728D] shrink-0">
+          {{ modelValue ? "更換" : "上傳" }}
+        </span>
+      </button>
+      <p v-if="uploadError" class="mt-1 text-xs text-[#CF3E4B]">{{ uploadError }}</p>
+    </div>
+
+    <!-- Text / Number / Password Input -->
+    <input
+      v-else
+      :id="inputId"
+      :type="currentType"
+      :value="modelValue"
+      :placeholder="placeholder"
+      :disabled="disabled"
+      :required="required"
+      :readonly="readonly"
+      :min="min"
+      :max="max"
+      :step="step"
+      class="w-full h-10 px-3.5 rounded-xl bg-[#F3F7F9] border text-sm text-[#1C2B33] placeholder:text-[#9AAAB4] outline-none transition-all focus:bg-white focus:border-[#2A728D] focus:ring-2 focus:ring-[#2A728D]/15"
+      :class="hasError ? 'border-[#CF3E4B]' : 'border-[#E2ECEF]'"
+      @input="handleInput"
+      @focus="emit('focus', $event)"
+      @blur="emit('blur', $event)"
+      @keydown="emit('keydown', $event)"
+    />
+
+    <!-- Validation Error Message -->
+    <p v-if="hasError" class="text-xs text-[#CF3E4B] mt-0.5">
       {{ errorMessage }}
-    </div>
+    </p>
 
     <!-- Helper Text -->
-    <div v-if="helperText && !hasError" class="mt-2 text-xs text-gray-600">
+    <p v-else-if="helperText" class="text-xs text-[#8FA0AA] mt-0.5">
       {{ helperText }}
-    </div>
+    </p>
   </div>
 </template>
 
@@ -70,32 +99,26 @@ import "@vuepic/vue-datepicker/dist/main.css";
 
 import { ref, computed, onMounted } from "vue";
 import VueDatePicker from "@vuepic/vue-datepicker";
-
 import { uploadFileApi } from "@/request/upload";
+
+defineOptions({ name: "AdminInput" });
 
 type InputValue = string | number | Date | boolean | File | Blob;
 
-// Props 定義
 interface Props {
-  // v-model
   modelValue?: InputValue;
-  // 基本屬性
   type?: "text" | "number" | "password" | "datetime" | "boolean" | "file";
   label?: string;
   placeholder?: string;
-  // 狀態
   disabled?: boolean;
   readonly?: boolean;
   required?: boolean;
-  // 數字輸入專用
   min?: string | number;
   max?: string | number;
   step?: string | number;
-  // 樣式和輔助
   icon?: string;
   errorMessage?: string;
   helperText?: string;
-  // 來源位置 (給上傳圖片用)
   page: string;
 }
 
@@ -115,7 +138,6 @@ const props = withDefaults(defineProps<Props>(), {
   helperText: "",
 });
 
-// Emits 定義
 const emit = defineEmits<{
   "update:modelValue": [value: InputValue];
   focus: [event: FocusEvent];
@@ -124,50 +146,28 @@ const emit = defineEmits<{
 }>();
 
 const fileInput = ref<HTMLInputElement | null>(null);
-
-// 響應式狀態
-const isFocused = ref(false);
-const showPassword = ref(false);
 const inputId = ref("");
+const isUploading = ref(false);
+const uploadError = ref("");
 
-// 計算屬性
-const hasValue = computed(() => {
-  return props.modelValue !== "" && props.modelValue !== null && props.modelValue !== undefined;
-});
-
-const hasError = computed(() => {
-  return !!props.errorMessage;
-});
-
-const currentType = computed(() => {
-  if (props.type === "password") {
-    return showPassword.value ? "text" : "password";
-  }
-  return props.type;
-});
+const hasError = computed(() => Boolean(props.errorMessage));
+const currentType = computed(() => props.type);
 
 const switchValue = computed({
   get() {
-    return props.modelValue as boolean;
+    return Boolean(props.modelValue);
   },
   set(newValue: boolean) {
     emit("update:modelValue", newValue);
   },
 });
 
-// 方法
 const handleInput = (event: Event) => {
   const target = event.target as HTMLInputElement;
   let value: InputValue = target.value;
 
-  // 數字類型處理
   if (props.type === "number") {
-    value = value ? Number(value) : "";
-  }
-
-  // 檔案類型處理
-  if (props.type === "file" && target.files && target.files.length > 0) {
-    value = target.files[0];
+    value = value !== "" ? Number(value) : "";
   }
 
   emit("update:modelValue", value);
@@ -177,45 +177,33 @@ const handleDateUpdate = (value: Date) => {
   emit("update:modelValue", value);
 };
 
-const handleFocus = (event: FocusEvent) => {
-  isFocused.value = !hasError.value;
-  emit("focus", event);
-};
-
-const handleBlur = (event: FocusEvent) => {
-  isFocused.value = false;
-  emit("blur", event);
-};
-
-const handleKeydown = (event: KeyboardEvent) => {
-  emit("keydown", event);
-};
-
-const togglePasswordVisibility = () => {
-  showPassword.value = !showPassword.value;
-};
-
 const handleUploadClick = () => {
-  console.log("handleUploadClick", fileInput.value);
-  if (!fileInput.value) return;
-  fileInput.value.click();
+  fileInput.value?.click();
 };
 
 const handleUploadChange = async (event: Event) => {
+  uploadError.value = "";
+  const target = event.target as HTMLInputElement;
+  if (!target.files || target.files.length === 0) return;
+
+  isUploading.value = true;
   try {
-    const target = event.target as HTMLInputElement;
-    if (target.files && target.files.length > 0) {
-      const { data } = await uploadFileApi(target.files[0], props.page);
-      if (!data.url) return;
-      emit("update:modelValue", data.url);
+    const { data } = await uploadFileApi(target.files[0], props.page);
+    if (!data?.url) {
+      uploadError.value = "上傳失敗，未取得圖片路徑";
+      return;
     }
-  } catch (error) {
-    console.error("File upload failed:", error);
+    emit("update:modelValue", data.url);
+  } catch (error: any) {
+    uploadError.value = error?.response?.data?.message || "圖片上傳失敗，請確認格式與大小（10MB 內）";
+  } finally {
+    isUploading.value = false;
+    target.value = "";
   }
 };
-// 生命週期
+
 onMounted(() => {
-  inputId.value = `input-${Math.random().toString(36).substr(2, 9)}`;
+  inputId.value = `admin-input-${Math.random().toString(36).slice(2, 10)}`;
 });
 </script>
 
@@ -223,10 +211,8 @@ onMounted(() => {
 .switch-wrapper {
   display: inline-flex;
   align-items: center;
-  vertical-align: middle;
 }
 
-/* 隱藏原生的 checkbox */
 .switch-input {
   height: 0;
   width: 0;
@@ -234,19 +220,17 @@ onMounted(() => {
   position: absolute;
 }
 
-/* 這是開關的軌道 */
 .switch-label {
   cursor: pointer;
-  width: 48px;
+  width: 44px;
   height: 24px;
-  background: #b3b3b3; /* 關閉時的顏色 */
+  background: #c8d6dd;
   display: block;
-  border-radius: 100px;
+  border-radius: 9999px;
   position: relative;
-  transition: background-color 0.2s ease-in-out;
+  transition: background-color 0.2s ease;
 }
 
-/* 這是開關的滑塊 (thumb) */
 .switch-label::after {
   content: "";
   position: absolute;
@@ -256,23 +240,22 @@ onMounted(() => {
   height: 20px;
   background: #fff;
   border-radius: 50%;
-  transition: left 0.2s ease-in-out;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+  transition: transform 0.2s ease;
 }
 
-/* 當 checkbox 被選中時，改變 label 的樣式 */
 .switch-input:checked + .switch-label {
-  background: #42b983; /* 開啟時的顏色 (Vue 綠) */
+  background: #2a728d;
 }
 
-/* 當 checkbox 被選中時，移動滑塊的位置 */
 .switch-input:checked + .switch-label::after {
-  left: calc(100% - 2px);
-  transform: translateX(-100%);
+  transform: translateX(20px);
 }
 
 :deep([data-test-id="dp-input"]) {
   background: transparent;
   border: none;
-  text-align: center;
+  font-size: 0.875rem;
+  color: #1c2b33;
 }
 </style>

@@ -1,35 +1,42 @@
 <template>
-  <ul class="flex items-center gap-2">
-    <li
-      v-for="(item, index) in routerHistory"
-      :key="item.path"
-      class="flex items-center gap-2 text-gray-500"
-    >
+  <nav aria-label="麵包屑導覽" class="flex items-center gap-2 truncate">
+    <template v-for="(item, index) in routerHistory" :key="item.path">
       <router-link
         :to="item.path"
-        class="text-sm"
-        :class="{ 'text-[#477182]': index === routerHistory.length - 1 }"
-        >{{ item.title }}</router-link
+        class="text-sm transition-colors truncate"
+        :class="
+          index === routerHistory.length - 1
+            ? 'text-white font-semibold tracking-wide'
+            : 'text-white/65 hover:text-white hidden sm:inline'
+        "
       >
-      <fa-icon v-if="index < routerHistory.length - 1" icon="greater-than" class="text-[8px]" />
-    </li>
-  </ul>
+        {{ item.title }}
+      </router-link>
+      <fa-icon
+        v-if="index < routerHistory.length - 1"
+        icon="greater-than"
+        class="text-[8px] text-white/45 hidden sm:inline shrink-0"
+      />
+    </template>
+  </nav>
 </template>
 
 <script lang="ts" setup>
 import { computed } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute } from "vue-router";
 
 defineOptions({
   name: "AdminBreadcrumb",
 });
 
-const router = useRouter();
+const route = useRoute();
 
 const routerHistory = computed(() => {
-  return [...router.currentRoute.value.matched].map((item) => ({
-    title: item.meta?.title,
-    path: item.path,
-  }));
+  return route.matched
+    .filter((item) => item.meta?.title)
+    .map((item) => ({
+      title: String(item.meta.title),
+      path: item.path,
+    }));
 });
 </script>

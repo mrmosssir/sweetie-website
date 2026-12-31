@@ -8,8 +8,6 @@ import { localize, setLocale } from "@vee-validate/i18n";
 import zhTW from "@vee-validate/i18n/dist/locale/zh_TW.json";
 import Application from "./App.vue";
 import router from "./router";
-import { auth } from "./firebase";
-import { onAuthStateChanged } from "firebase/auth";
 
 // Font Awesome 輕量化配置
 import { library } from "@fortawesome/fontawesome-svg-core";
@@ -25,25 +23,33 @@ import {
   faCakeCandles,
   faCartShopping,
   faCheck,
+  faCircleCheck,
+  faCircleExclamation,
   faClipboardList,
+  faCloudArrowUp,
   faCookieBite,
   faDollarSign,
+  faEnvelope,
   faGreaterThan,
   faHeart,
+  faImage,
+  faLock,
   faMugHot,
   faPenToSquare,
   faPlus,
   faRectangleAd,
   faRightFromBracket,
   faSearch,
+  faSpinner,
   faStarHalf,
   faStroopwafel,
   faTag,
   faTicket,
   faTrash,
+  faTriangleExclamation,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
-import { faFacebook, faInstagram, faXTwitter } from "@fortawesome/free-brands-svg-icons";
+import { faFacebook, faGoogle, faInstagram, faXTwitter } from "@fortawesome/free-brands-svg-icons";
 import { faHeart as faRegularHeart } from "@fortawesome/free-regular-svg-icons";
 
 // 只添加需要的圖標到庫中
@@ -56,13 +62,20 @@ library.add(
   faCakeCandles,
   faCartShopping,
   faCheck,
+  faCircleCheck,
+  faCircleExclamation,
   faClipboardList,
+  faCloudArrowUp,
   faCookieBite,
-  faFacebook,
   faDollarSign,
+  faEnvelope,
+  faFacebook,
+  faGoogle,
   faGreaterThan,
   faHeart,
+  faImage,
   faInstagram,
+  faLock,
   faMugHot,
   faPenToSquare,
   faPlus,
@@ -70,11 +83,13 @@ library.add(
   faRegularHeart,
   faRightFromBracket,
   faSearch,
+  faSpinner,
   faStarHalf,
   faStroopwafel,
   faTag,
   faTicket,
   faTrash,
+  faTriangleExclamation,
   faXTwitter,
   faXmark,
 );
@@ -90,26 +105,17 @@ configure({
   generateMessage: localize({
     zh_TW: zhTW,
   }),
-  validateOnInput: true, // Optional: to trigger validation on input
+  validateOnInput: true,
 });
 
 // Set the active locale
 setLocale("zh_TW");
 
-let app: App<Element>;
+const app: App<Element> = createApp(Application);
 
-onAuthStateChanged(auth, () => {
-  if (!app) {
-    app = createApp(Application);
+const pinia = createPinia();
+app.component("fa-icon", FontAwesomeIcon);
 
-    // 創建 Pinia 實例
-    const pinia = createPinia();
-
-    // 註冊 Font Awesome 組件
-    app.component("fa-icon", FontAwesomeIcon);
-
-    app.use(pinia); // Pinia store
-    app.use(router);
-    app.mount("#app");
-  }
-});
+app.use(pinia);
+app.use(router);
+app.mount("#app");

@@ -6,7 +6,7 @@ import vue from "@vitejs/plugin-vue";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  base: "./",
+  base: "/",
   plugins: [vue(), tailwindcss()],
   resolve: {
     alias: {
@@ -19,7 +19,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes("node_modules")) {
-            if (id.includes("@firebase")) {
+            if (id.includes("firebase") || id.includes("/idb/")) {
               return "vendor-firebase";
             }
             if (id.includes("@fortawesome")) {
