@@ -1,0 +1,1 @@
+import{ae as c,z as i}from"./vendor-BOb4uiCE.js";const e=i([]);let u=1;const n=s=>{e.value=e.value.filter(t=>t.id!==s)},o=(s,t="info",r=3200)=>{const a=u++;e.value.push({id:a,type:t,message:s}),r>0&&window.setTimeout(()=>n(a),r)},l=()=>({toasts:c(e),showToast:o,removeToast:n,success:s=>o(s,"success"),error:s=>o(s,"error",4500),info:s=>o(s,"info")});export{l as u};

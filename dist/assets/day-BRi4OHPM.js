@@ -1,0 +1,1 @@
+const S=e=>{if(!e)return"";const t=new Date(Number(e)*1e3),n=t.getFullYear(),r=(t.getMonth()+1).toString().padStart(2,"0"),o=t.getDate().toString().padStart(2,"0"),a=t.getHours().toString().padStart(2,"0"),s=t.getMinutes().toString().padStart(2,"0"),g=t.getSeconds().toString().padStart(2,"0");return`${n}-${r}-${o} ${a}:${s}:${g}`};export{S as g};

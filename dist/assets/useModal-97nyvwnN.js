@@ -1,0 +1,1 @@
+import{ae as l,af as s,U as n}from"./vendor-BOb4uiCE.js";const o=n({component:null,props:{},listeners:{}}),a=e=>{o.value={component:e.component?s(e.component):null,props:e.props||{},listeners:e.listeners||{}}},t=()=>{o.value={component:null,props:{},listeners:{}}},p=()=>({modalState:l(o),setModal:a,closeModal:t});export{p as u};

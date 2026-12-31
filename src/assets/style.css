@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+
+  /* SuShop Admin Palette (Slate Teal + Warm Peach) */
+  --color-shell: #4b6e7e;
+  --color-shell-deep: #3d5d6c;
+  --color-brand: #2a728d;
+  --color-brand-hover: #215c73;
+  --color-peach: #fce0cf;
+  --color-peach-soft: #fdefe6;
+  --color-apricot: #f2994a;
+  --color-mist: #f3f7f9;
+  --color-mist-border: #e2ecef;
+  --color-ink: #1c2b33;
+  --color-ink-muted: #5a6b75;
+  --color-ink-subtle: #8fa0aa;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ul,
+  ol {
+    list-style: none;
+  }
+}
+
+.admin-hero-gradient {
+  background: linear-gradient(125deg, #2d7d95 0%, #5b99ab 52%, #d8c3b8 100%);
+}
+
+.admin-shell-gradient {
+  background: linear-gradient(160deg, #4b6e7e 0%, #446575 55%, #517180 100%);
+}
+
+/* 隱藏 Chrome, Safari, Edge, Opera 的數字輸入框箭頭 */
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
