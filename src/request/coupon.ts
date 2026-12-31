@@ -2,6 +2,20 @@ import request from "@/request/core";
 import type { ApiResponse } from "@/types/api";
 import type { ApiCoupon } from "@/types/coupon";
 
+export interface CouponValidationResult {
+  code: string;
+  name: string;
+  percent: number;
+  discount_amount: number;
+  final_subtotal: number;
+}
+
+// Client 驗證優惠券並試算折抵
+export const validateCouponApi = async (code: string, subtotal: number): Promise<CouponValidationResult> => {
+  const response = await request.post<any, ApiResponse<CouponValidationResult>>("/coupon/validate", { code, subtotal });
+  return response.data;
+};
+
 // Admin 取得優惠券列表
 export const getAdminCouponsApi = async (page: number, search: string): Promise<ApiResponse> => {
   return await request.get("/admin/coupon", { meta: { admin: true }, params: { page, search } });

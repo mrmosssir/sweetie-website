@@ -93,28 +93,59 @@
       </div>
 
       <div class="p-6 space-y-6">
-        <!-- Status Badges -->
-        <div class="flex flex-wrap items-center gap-2">
-          <span
-            class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold"
-            :class="order.isEnabled ? 'bg-[#E6F7F1] text-[#1A8F6B]' : 'bg-[#FDECEF] text-[#CF3E4B]'"
+        <!-- Status Badges + Pay Now Action -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span
+              class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold"
+              :class="order.isEnabled ? 'bg-[#E6F7F1] text-[#1A8F6B]' : 'bg-[#FDECEF] text-[#CF3E4B]'"
+            >
+              {{ order.isEnabled ? "訂單成立" : "訂單已取消" }}
+            </span>
+            <template v-if="order.isEnabled">
+              <span
+                class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold"
+                :class="order.isPaid ? 'bg-[#477182]/12 text-[#477182]' : 'bg-[#FEF0E3] text-[#C96A1B]'"
+              >
+                {{ order.isPaid ? "已付款" : "待付款" }}
+              </span>
+              <span
+                class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold"
+                :class="order.isPicked ? 'bg-[#E6F7F1] text-[#1A8F6B]' : 'bg-[#F3F7F9] text-[#5A6B75]'"
+              >
+                {{ order.isPicked ? "已取貨" : "待取貨" }}
+              </span>
+            </template>
+          </div>
+
+          <router-link
+            v-if="order.isEnabled && !order.isPaid"
+            :to="{ path: `/order/pay/${order.id}`, query: { mail: queriedEmail } }"
+            class="h-9 px-4 rounded-full bg-[#477182] hover:bg-[#365867] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
           >
-            {{ order.isEnabled ? "訂單成立" : "訂單已取消" }}
-          </span>
-          <template v-if="order.isEnabled">
-            <span
-              class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold"
-              :class="order.isPaid ? 'bg-[#477182]/12 text-[#477182]' : 'bg-[#FEF0E3] text-[#C96A1B]'"
-            >
-              {{ order.isPaid ? "已付款" : "待付款" }}
-            </span>
-            <span
-              class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold"
-              :class="order.isPicked ? 'bg-[#E6F7F1] text-[#1A8F6B]' : 'bg-[#F3F7F9] text-[#5A6B75]'"
-            >
-              {{ order.isPicked ? "已取貨" : "待取貨" }}
-            </span>
-          </template>
+            <fa-icon icon="credit-card" class="text-[11px]" />
+            <span>前往線上付款（Demo）</span>
+          </router-link>
+        </div>
+
+        <!-- Masked Delivery & Payment Meta -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl bg-[#F7F9FA] p-4 text-xs">
+          <div>
+            <span class="text-[#8FA0AA]">取貨／配送方式：</span>
+            <span class="font-semibold text-[#1C2B33]">{{ order.deliveryMethod === "delivery" ? "宅配到府" : "門市自取" }}</span>
+          </div>
+          <div>
+            <span class="text-[#8FA0AA]">付款方式：</span>
+            <span class="font-semibold text-[#1C2B33]">{{ paymentLabel(order.paymentMethod) }}</span>
+          </div>
+          <div v-if="order.maskedPhone">
+            <span class="text-[#8FA0AA]">聯絡電話：</span>
+            <span class="font-medium text-[#1C2B33] tabular-nums">{{ order.maskedPhone }}</span>
+          </div>
+          <div v-if="order.maskedAddress">
+            <span class="text-[#8FA0AA]">收件地址：</span>
+            <span class="font-medium text-[#1C2B33]">{{ order.maskedAddress }}</span>
+          </div>
         </div>
 
         <!-- Product Breakdown -->
@@ -138,9 +169,24 @@
           <span class="font-semibold text-[#1C2B33]">備註：</span>{{ order.note }}
         </p>
 
-        <div class="flex items-baseline justify-between pt-1">
-          <span class="text-sm font-semibold text-[#1C2B33]">訂單總金額</span>
-          <span class="text-2xl font-bold text-[#477182] tabular-nums">{{ formatPrice(order.totalPrice) }}</span>
+        <!-- Cost Breakdown -->
+        <div class="space-y-2 text-sm tabular-nums">
+          <div class="flex justify-between text-[#5A6B75]">
+            <span>商品小計</span>
+            <span>{{ formatPrice(order.subtotal) }}</span>
+          </div>
+          <div v-if="order.discountAmount > 0" class="flex justify-between text-[#1A8F6B]">
+            <span>優惠券折抵（{{ order.couponCode }}）</span>
+            <span>-{{ formatPrice(order.discountAmount) }}</span>
+          </div>
+          <div class="flex justify-between text-[#5A6B75]">
+            <span>運費</span>
+            <span>{{ order.shippingFee === 0 ? "免運" : formatPrice(order.shippingFee) }}</span>
+          </div>
+          <div class="flex items-baseline justify-between pt-3 border-t border-[#EDF2F4]">
+            <span class="text-sm font-semibold text-[#1C2B33]">訂單總金額</span>
+            <span class="text-2xl font-bold text-[#477182]">{{ formatPrice(order.totalPrice) }}</span>
+          </div>
         </div>
       </div>
     </article>
@@ -160,6 +206,14 @@ defineOptions({ name: "ClientOrderHistoryPage" });
 type DisplayOrder = {
   id: string;
   createAt: string;
+  deliveryMethod: string;
+  paymentMethod: string;
+  maskedPhone?: string;
+  maskedAddress?: string;
+  couponCode?: string;
+  subtotal: number;
+  discountAmount: number;
+  shippingFee: number;
   note?: string;
   totalPrice: number;
   isEnabled: boolean;
@@ -180,9 +234,21 @@ const route = useRoute();
 
 const orderId = ref(String(route.query.id || ""));
 const email = ref(String(route.query.mail || ""));
+const queriedEmail = ref("");
 const order = ref<DisplayOrder | null>(null);
 const errorMessage = ref("");
 const isLoading = ref(false);
+
+const paymentLabel = (method: string) => {
+  switch (method) {
+    case "mock_card":
+      return "線上付款（模擬信用卡）";
+    case "mock_linepay":
+      return "線上付款（模擬 LINE Pay）";
+    default:
+      return "取貨付款";
+  }
+};
 
 const searchOrders = async () => {
   errorMessage.value = "";
@@ -208,9 +274,18 @@ const searchOrders = async () => {
       errorMessage.value = "查無符合的訂單，請確認訂單編號與電子郵件是否正確";
       return;
     }
+    queriedEmail.value = trimmedEmail;
     order.value = {
       id: data.id,
       createAt: getDateTimeString(data.created_at),
+      deliveryMethod: data.delivery_method || "pickup",
+      paymentMethod: data.payment_method || "cod",
+      maskedPhone: data.masked_phone,
+      maskedAddress: data.masked_address,
+      couponCode: data.coupon_code,
+      subtotal: data.subtotal || data.total_price,
+      discountAmount: data.discount_amount || 0,
+      shippingFee: data.shipping_fee || 0,
       note: data.note,
       totalPrice: data.total_price,
       isEnabled: data.is_enabled,

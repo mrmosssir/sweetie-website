@@ -17,6 +17,15 @@ const routes = [
     children: [
       {
         path: "",
+        name: "AdminDashboard",
+        component: () => import("@/pages/admin/dashboard.vue"),
+        meta: {
+          title: "總覽",
+          icon: "chart-simple",
+        },
+      },
+      {
+        path: "products",
         name: "AdminProducts",
         component: () => import("@/pages/admin/products.vue"),
         meta: {
@@ -100,6 +109,11 @@ const routes = [
             path: "",
             name: "ClientOrderForm",
             component: () => import("@/pages/client/order.vue"),
+          },
+          {
+            path: "pay/:id",
+            name: "ClientOrderPay",
+            component: () => import("@/pages/client/pay.vue"),
           },
           {
             path: "history",

@@ -1,12 +1,22 @@
 <template>
-  <baseModal :title="title" @close="emit('close')">
+  <baseModal :title="title" :size="columns === 2 ? 'lg' : 'md'" @close="emit('close')">
     <template #body>
-      <form id="admin-entity-form" class="flex flex-col gap-4" @submit.prevent="onSubmit">
-        <div v-for="field in fields" :key="field.key">
+      <form
+        id="admin-entity-form"
+        class="grid gap-4"
+        :class="columns === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'"
+        @submit.prevent="onSubmit"
+      >
+        <div
+          v-for="field in fields"
+          :key="field.key"
+          :class="columns === 2 && field.fullWidth ? 'sm:col-span-2' : ''"
+        >
           <baseInput
             :label="field.label"
             :name="field.key"
             :type="field.type"
+            :options="field.options"
             :placeholder="field.placeholder"
             :required="isFieldRequired(field.rules)"
             :error-message="errors[field.key]"
@@ -69,22 +79,30 @@ import { ref, watch } from "vue";
 import { useForm } from "vee-validate";
 import lazyImage from "@/components/lazyImage.vue";
 import baseModal from "@/components/admin/modal.vue";
-import baseInput from "@/components/admin/input.vue";
+import baseInput, { type SelectOption } from "@/components/admin/input.vue";
 
 export type FormField = {
   key: string;
-  type: "text" | "number" | "password" | "datetime" | "boolean" | "file";
+  type: "text" | "number" | "password" | "datetime" | "boolean" | "file" | "select";
+  options?: SelectOption[];
   label: string;
   placeholder?: string;
   rules?: string | Record<string, any>;
+  fullWidth?: boolean;
 };
 
-const props = defineProps<{
-  title: string;
-  fields: FormField[];
-  form?: Record<string, any>;
-  page: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    title: string;
+    fields: FormField[];
+    form?: Record<string, any>;
+    page: string;
+    columns?: 1 | 2;
+  }>(),
+  {
+    columns: 1,
+  },
+);
 
 const emit = defineEmits<{
   submit: [form: Record<string, any>];

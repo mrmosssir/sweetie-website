@@ -52,9 +52,9 @@
 
       <template #pricing="{ item }">
         <div class="tabular-nums text-right">
-          <p class="font-semibold text-[#1C2B33]">${{ Number(item.price || 0).toLocaleString() }}</p>
+          <p class="font-semibold text-[#1C2B33]">{{ formatPrice(item.price) }}</p>
           <p v-if="Number(item.originPrice) > Number(item.price)" class="text-[11px] text-[#94A3AD] line-through">
-            ${{ Number(item.originPrice).toLocaleString() }}
+            {{ formatPrice(item.originPrice) }}
           </p>
         </div>
       </template>
@@ -121,13 +121,16 @@
 import { ref, computed, watch } from "vue";
 
 import { getAdminProductsApi, createAdminProductApi, updateAdminProductApi, deleteAdminProductApi } from "@/request/product";
+import { getAdminCategoryApi } from "@/request/category";
 
 import type { ApiResponse, Pagination } from "@/types/api";
+import type { AdminCategory } from "@/types/category";
 import type { AdminProduct, ApiProduct } from "@/types/product";
 
 import { useModal } from "@/composables/useModal";
 import { useToast } from "@/composables/useToast";
 import { useAdminStore } from "@/stores/admin";
+import { formatPrice } from "@/utils/format";
 
 import SummaryBar from "@/components/admin/summaryBar.vue";
 import Page from "@/components/admin/pagination.vue";
@@ -150,24 +153,37 @@ const columns: TableColumn[] = [
   { name: "操作", key: "function", custom: true, align: "right" },
 ];
 
-const productFields: FormField[] = [
-  { key: "name", type: "text", label: "商品名稱", placeholder: "請輸入商品名稱", rules: "required" },
-  { key: "imageUrl", type: "file", label: "產品圖片", placeholder: "點擊上傳產品圖片", rules: "required" },
-  { key: "category", type: "text", label: "類別", placeholder: "請輸入商品類別", rules: "required" },
-  { key: "originPrice", type: "number", label: "原價", placeholder: "請輸入原價" },
-  { key: "price", type: "number", label: "售價", placeholder: "請輸入售價", rules: "required" },
-  { key: "unit", type: "text", label: "單位", placeholder: "例如：顆、盒、份", rules: "required" },
-  { key: "stock", type: "number", label: "庫存數量", placeholder: "請輸入庫存數量（不可小於 0）" },
-  { key: "description", type: "text", label: "產品簡述", placeholder: "請輸入產品簡述" },
-  { key: "content", type: "text", label: "詳細內容", placeholder: "請輸入詳細內容" },
-  { key: "isEnabled", type: "boolean", label: "是否上架啟用" },
-  { key: "isHot", type: "boolean", label: "設為熱門商品（上限 20 個）" },
-  { key: "isNew", type: "boolean", label: "設為新品上市（上限 20 個）" },
-];
-
+const categories = ref<AdminCategory[]>([]);
 const products = ref<AdminProduct[]>([]);
 const pagination = ref<Partial<Pagination>>({});
 const isLoading = ref(false);
+
+const productFields = computed<FormField[]>(() => {
+  const categoryOptions = categories.value.map((c) => ({ label: c.name, value: c.id }));
+  return [
+    { key: "name", type: "text", label: "商品名稱", placeholder: "請輸入商品名稱", rules: "required" },
+    categoryOptions.length > 0
+      ? {
+          key: "categoryId",
+          type: "select",
+          label: "商品類別",
+          placeholder: "請選擇商品類別",
+          options: categoryOptions,
+          rules: "required",
+        }
+      : { key: "category", type: "text", label: "商品類別", placeholder: "請輸入商品類別", rules: "required" },
+    { key: "originPrice", type: "number", label: "原價", placeholder: "請輸入原價" },
+    { key: "price", type: "number", label: "售價", placeholder: "請輸入售價", rules: "required" },
+    { key: "unit", type: "text", label: "單位", placeholder: "例如：顆、盒、份", rules: "required" },
+    { key: "stock", type: "number", label: "庫存數量", placeholder: "請輸入庫存數量" },
+    { key: "imageUrl", type: "file", label: "產品圖片", placeholder: "點擊上傳產品圖片", rules: "required", fullWidth: true },
+    { key: "description", type: "text", label: "產品簡述", placeholder: "請輸入產品簡述", fullWidth: true },
+    { key: "content", type: "text", label: "詳細內容", placeholder: "請輸入詳細內容", fullWidth: true },
+    { key: "isEnabled", type: "boolean", label: "上架啟用", fullWidth: true },
+    { key: "isHot", type: "boolean", label: "熱門商品（上限 20）" },
+    { key: "isNew", type: "boolean", label: "新品上市（上限 20）" },
+  ];
+});
 
 const enabledCount = computed(() => products.value.filter((p) => p.isEnabled).length);
 const hotOrNewCount = computed(() => products.value.filter((p) => p.isHot || p.isNew).length);
@@ -177,6 +193,15 @@ const primaryStats = computed(() => [
   { label: "本頁上架", value: `${enabledCount.value} / ${products.value.length}` },
   { label: "熱門 / 新品", value: hotOrNewCount.value },
 ]);
+
+const handleLoadCategories = async () => {
+  try {
+    const res = await getAdminCategoryApi(1, "", 100);
+    categories.value = res.data || [];
+  } catch {
+    categories.value = [];
+  }
+};
 
 const handleGetProducts = async (page = 1) => {
   isLoading.value = true;
@@ -223,22 +248,31 @@ const handleConfirmDelete = (product: AdminProduct) => {
 };
 
 const handleOpenModal = (product?: AdminProduct) => {
+  const initialForm = product ? JSON.parse(JSON.stringify(product)) : undefined;
+  // Backfill categoryId from matching category name for legacy products
+  if (initialForm && !initialForm.categoryId && initialForm.category) {
+    const matched = categories.value.find((c) => c.name === initialForm.category);
+    if (matched) initialForm.categoryId = matched.id;
+  }
+
   setModal({
     component: CreateModal,
     props: {
       title: product ? "編輯商品" : "新增商品",
-      fields: productFields,
-      form: product ? JSON.parse(JSON.stringify(product)) : undefined,
+      fields: productFields.value,
+      form: initialForm,
       page: "product",
+      columns: 2,
     },
     listeners: {
       submit: async (form: AdminProduct) => {
+        const selectedCategory = categories.value.find((c) => c.id === form.categoryId);
         const params: ApiProduct = {
           id: form.id || "",
           name: form.name,
           image_url: form.imageUrl || "",
-          category_id: form.categoryId || "",
-          category: form.category,
+          category_id: selectedCategory?.id || form.categoryId || "",
+          category: selectedCategory?.name || form.category || "",
           origin_price: Number(form.originPrice || 0),
           price: Number(form.price || 0),
           unit: form.unit,
@@ -272,6 +306,7 @@ const handleOpenModal = (product?: AdminProduct) => {
   });
 };
 
+handleLoadCategories();
 handleGetProducts();
 
 watch(

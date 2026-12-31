@@ -3,10 +3,14 @@ import type { ApiResponse } from "@/types/api";
 import type { ApiAdminCategory, AdminCategory, Category } from "@/types/category";
 
 // Admin 取得商品類別列表
-export const getAdminCategoryApi = async (page: number, search: string): Promise<ApiResponse<AdminCategory[]>> => {
+export const getAdminCategoryApi = async (
+  page: number,
+  search: string,
+  pageSize = 10,
+): Promise<ApiResponse<AdminCategory[]>> => {
   const response = await request.get<ApiAdminCategory[]>("/admin/category", {
     meta: { admin: true },
-    params: { page, search },
+    params: { page, search, pageSize },
   });
   const data: AdminCategory[] = (response.data || []).map((item: ApiAdminCategory) => ({
     id: item.id,

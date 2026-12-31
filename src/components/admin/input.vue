@@ -13,16 +13,33 @@
     </div>
   </div>
 
-  <!-- Standard / Datepicker / File Stacked Field -->
+  <!-- Standard / Select / Datepicker / File Stacked Field -->
   <div v-else class="flex flex-col gap-1.5">
     <label v-if="label" :for="inputId" class="text-xs font-semibold text-[#5A6B75]">
       {{ label }}
       <span v-if="required" class="text-[#CF3E4B] ml-0.5">*</span>
     </label>
 
+    <!-- Select Dropdown -->
+    <select
+      v-if="type === 'select'"
+      :id="inputId"
+      :value="modelValue"
+      :disabled="disabled"
+      :required="required"
+      class="w-full h-10 px-3.5 rounded-xl bg-[#F3F7F9] border text-sm text-[#1C2B33] outline-none transition-all focus:bg-white focus:border-[#2A728D] focus:ring-2 focus:ring-[#2A728D]/15 cursor-pointer"
+      :class="hasError ? 'border-[#CF3E4B]' : 'border-[#E2ECEF]'"
+      @change="handleSelect"
+    >
+      <option value="" disabled>{{ placeholder || "請選擇" }}</option>
+      <option v-for="opt in options" :key="opt.value" :value="opt.value">
+        {{ opt.label }}
+      </option>
+    </select>
+
     <!-- Datepicker -->
     <div
-      v-if="type === 'datetime'"
+      v-else-if="type === 'datetime'"
       class="rounded-xl bg-[#F3F7F9] border px-2 py-0.5 transition-all focus-within:bg-white focus-within:border-[#2A728D] focus-within:ring-2 focus-within:ring-[#2A728D]/15"
       :class="hasError ? 'border-[#CF3E4B]' : 'border-[#E2ECEF]'"
     >
@@ -105,9 +122,15 @@ defineOptions({ name: "AdminInput" });
 
 type InputValue = string | number | Date | boolean | File | Blob;
 
+export interface SelectOption {
+  label: string;
+  value: string;
+}
+
 interface Props {
   modelValue?: InputValue;
-  type?: "text" | "number" | "password" | "datetime" | "boolean" | "file";
+  type?: "text" | "number" | "password" | "datetime" | "boolean" | "file" | "select";
+  options?: SelectOption[];
   label?: string;
   placeholder?: string;
   disabled?: boolean;
@@ -125,6 +148,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   modelValue: "",
   type: "text",
+  options: () => [],
   label: "",
   placeholder: "",
   disabled: false,
@@ -171,6 +195,11 @@ const handleInput = (event: Event) => {
   }
 
   emit("update:modelValue", value);
+};
+
+const handleSelect = (event: Event) => {
+  const target = event.target as HTMLSelectElement;
+  emit("update:modelValue", target.value);
 };
 
 const handleDateUpdate = (value: Date) => {

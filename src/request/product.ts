@@ -50,14 +50,22 @@ const mapProduct = (item: ApiProduct): Product => ({
   stock: Number(item.stock ?? 0),
 });
 
-// Client 取得商品列表（支援分頁與搜尋）
+// Client 取得商品列表（支援分頁、搜尋、分類篩選與排序）
 export const getProductsApi = async (
   page = 1,
   search = "",
   pageSize = 12,
+  category = "",
+  sort = "",
 ): Promise<{ data: ProductSimple[]; pagination?: Pagination }> => {
   const response = await request.get<ApiProductSimple[]>("/products", {
-    params: { page, pageSize, ...(search ? { search } : {}) },
+    params: {
+      page,
+      pageSize,
+      ...(search ? { search } : {}),
+      ...(category ? { category } : {}),
+      ...(sort ? { sort } : {}),
+    },
   });
   return {
     data: (response.data || []).map(mapProductSimple),

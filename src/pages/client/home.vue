@@ -14,7 +14,7 @@
           <router-link
             v-for="category in categories"
             :key="category.id"
-            to="/shop"
+            :to="{ path: '/shop', query: { category: category.id } }"
             class="group flex flex-col items-center shrink-0 w-20 sm:w-24"
           >
             <div

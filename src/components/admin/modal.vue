@@ -2,7 +2,8 @@
   <div
     role="dialog"
     aria-modal="true"
-    class="relative flex flex-col bg-white w-full max-w-lg max-h-[88dvh] rounded-[24px] shadow-[0_24px_60px_rgba(20,42,54,0.28)] overflow-hidden"
+    class="relative flex flex-col bg-white w-full max-h-[88dvh] rounded-[24px] shadow-[0_24px_60px_rgba(20,42,54,0.28)] overflow-hidden"
+    :class="size === 'lg' ? 'max-w-2xl' : 'max-w-lg'"
   >
     <div class="flex justify-between items-center px-6 py-4 border-b border-[#E6EFF2] shrink-0">
       <h2 class="text-base font-bold text-[#1C2B33] tracking-tight">{{ title }}</h2>
@@ -33,7 +34,14 @@ defineEmits<{
   close: [];
 }>();
 
-defineProps<{
-  title?: string;
-}>();
+withDefaults(
+  defineProps<{
+    title?: string;
+    size?: "md" | "lg";
+  }>(),
+  {
+    title: "",
+    size: "md",
+  },
+);
 </script>
