@@ -11,12 +11,15 @@
         <fa-icon icon="search"></fa-icon>
       </button>
     </div>
-    <!-- <button
-      class="w-8 h-8 text-white rounded-full cursor-pointer opacity-50 ml-4"
-      @click.prevent="handleLogout"
+    <button
+      type="button"
+      title="登出"
+      aria-label="登出"
+      class="w-8 h-8 text-white rounded-full cursor-pointer opacity-80 hover:opacity-100 transition-opacity ml-4"
+      @click="handleLogout"
     >
       <fa-icon icon="right-from-bracket"></fa-icon>
-    </button> -->
+    </button>
   </div>
 </template>
 
@@ -37,6 +40,7 @@ const adminStore = useAdminStore();
 const search = ref<string>("");
 
 const handleLogout = async () => {
+  adminStore.setSearch("");
   await signOut(auth);
   router.push({ path: "/login" });
 };
